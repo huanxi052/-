@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>工期进度计算器</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(to bottom, #f0f4f8, #d9e2ec);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+    .container {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+      padding: 2.5rem 2rem;
+      max-width: 420px;
+      width: 100%;
+    }
+    h1 {
+      text-align: center;
+      color: #2c3e50;
+      margin: 0 0 1.8rem;
+      font-size: 1.8rem;
+    }
+    .info {
+      text-align: center;
+      color: #7f8c8d;
+      margin-bottom: 1.8rem;
+      line-height: 1.5;
+    }
+    .input-group {
+      margin: 1.5rem 0;
+    }
+    label {
+      display: block;
+      margin-bottom: 0.6rem;
+      font-weight: 600;
+      color: #34495e;
+    }
+    input[type="date"],
+    input[type="text"] {
+      width: 100%;
+      padding: 0.9rem;
+      border: 2px solid #dfe6e9;
+      border-radius: 8px;
+      font-size: 1.1rem;
+      box-sizing: border-box;
+      transition: border-color 0.2s;
+    }
+    input[type="date"]:focus,
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 0 3px rgba(52,152,219,0.15);
+    }
+    .result {
+      background: #ecf0f1;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      text-align: center;
+    }
+    .percentage {
+      font-size: 3.2rem;
+      font-weight: bold;
+      color: #2ecc71;
+      margin: 0.5rem 0;
+    }
+    .days {
+      font-size: 1.3rem;
+      color: #34495e;
+    }
+    .status {
+      font-size: 1.1rem;
+      margin-top: 1rem;
+      color: #e67e22;
+      font-weight: 500;
+    }
+    @media (max-width: 500px) {
+      .container {
+        padding: 1.8rem 1.2rem;
+      }
+      h1 { font-size: 1.6rem; }
+      .percentage { font-size: 2.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>工期进度计算器</h1>
+
+  <div class="info">
+    总工期：2024年12月18日 — 2027年6月18日<br>
+    共 <strong>913</strong> 天（含起止日）
+  </div>
+
+  <div class="input-group">
+    <label for="dateInput">选择或输入日期</label>
+    <input type="date" id="dateInput" />
+  </div>
+
+  <div class="input-group">
+    <label for="dateText">或手动输入（格式：YYYY-MM-DD）</label>
+    <input type="text" id="dateText" placeholder="例如：2025-06-30" />
+  </div>
+
+  <div class="result" id="result">
+    <div class="percentage" id="percent">—</div>
+    <div class="days" id="daysInfo">请选择日期</div>
+    <div class="status" id="status"></div>
+  </div>
+</div>
+
+<script>
+  const START = new Date('2024-12-18');
+  const END   = new Date('2027-06-18');
+  const TOTAL_DAYS = Math.round((END - START) / (1000 * 60 * 60 * 24)) + 1; // 913
+
+  const dateInput = document.getElementById('dateInput');
+  const dateText  = document.getElementById('dateText');
+  const percentEl = document.getElementById('percent');
+  const daysEl    = document.getElementById('daysInfo');
+  const statusEl  = document.getElementById('status');
+
+  // 设置日期选择器的默认范围
+  dateInput.min = '2024-12-18';
+  dateInput.max = '2027-06-18';
+
+  function updateProgress(date) {
+    if (!date || isNaN(date.getTime())) {
+      percentEl.textContent = '—';
+      daysEl.textContent = '日期无效';
+      statusEl.textContent = '';
+      return;
+    }
+
+    const diffMs = date - START;
+    let passed = Math.round(diffMs / (1000 * 60 * 60 * 24)) + 1;
+
+    let percent = 0;
+    let statusText = '';
+
+    if (date < START) {
+      passed = 0;
+      statusText = '早于开工日期';
+    } else if (date > END) {
+      passed = TOTAL_DAYS;
+      percent = 100;
+      statusText = '项目已完工';
+    } else {
+      percent = (passed / TOTAL_DAYS) * 100;
+      statusText = '';
+    }
+
+    percentEl.textContent = percent.toFixed(2) + '%';
+    daysEl.textContent = `${passed} / ${TOTAL_DAYS} 天`;
+    statusEl.textContent = statusText;
+  }
+
+  // 日期选择器变化
+  dateInput.addEventListener('change', () => {
+    const selected = dateInput.value;
+    if (selected) {
+      updateProgress(new Date(selected));
+      dateText.value = selected;
+    }
+  });
+
+  // 文本输入变化（支持 YYYY-MM-DD）
+  dateText.addEventListener('input', () => {
+    const val = dateText.value.trim();
+    if (val.match(/^\d{4}-\d{2}-\d{2}$/)) {
+      const d = new Date(val);
+      if (!isNaN(d.getTime())) {
+        updateProgress(d);
+        dateInput.value = val;
+      } else {
+        updateProgress(null);
+      }
+    } else {
+      updateProgress(null);
+    }
+  });
+
+  // 初始化显示今天进度
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  updateProgress(today);
+  // 如果今天在范围内，同步到输入框
+  if (today >= START && today <= END) {
+    const iso = today.toISOString().split('T')[0];
+    dateInput.value = iso;
+    dateText.value = iso;
+  }
+</script>
+
+</body>
+</html>
